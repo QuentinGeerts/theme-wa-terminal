@@ -1,20 +1,20 @@
 ﻿#Requires -Version 7.2
 <#
 .SYNOPSIS
-    Installs the "Wa" environment on this PC: fonts, VS Code theme and settings,
+    Installs the "Wa" environment on this PC: fonts, VS Code settings and extensions,
     Windows Terminal and PowerShell profile.
 
 .DESCRIPTION
+    The Wa VS Code theme is not installed here: it has its own repository (theme-wa-vscode).
     Everything is installed for the current user only, no administrator rights needed.
     Every file that gets replaced is backed up next to it first (….backup-<date>).
     Run it from PowerShell 7:
         pwsh -ExecutionPolicy Bypass -File .\install.ps1
 
 .PARAMETER SkipFonts         Do not install the fonts.
-.PARAMETER SkipVSCode        Leave VS Code alone (no theme, no extensions, no settings).
-.PARAMETER SkipExtensions    Copy the VS Code settings but install neither the Wa theme nor the extensions.
-.PARAMETER WithSync          VS Code Settings Sync is on: install only the Wa theme and let
-                             Settings Sync bring the settings and the other extensions.
+.PARAMETER SkipVSCode        Leave VS Code alone (no extensions, no settings).
+.PARAMETER SkipExtensions    Copy the VS Code settings but do not install the extensions.
+.PARAMETER WithSync          VS Code Settings Sync is on: leave the settings and extensions to it.
 .PARAMETER SkipTerminal      Leave Windows Terminal alone.
 .PARAMETER SkipProfile       Do not copy the PowerShell profile, its modules nor CompletionPredictor.
 .PARAMETER VSCodeUserDir     VS Code settings folder (default: %APPDATA%\Code\User).
@@ -87,29 +87,22 @@ if (-not $SkipFonts) {
 # ─────────────────────────────── VS Code ───────────────────────────────
 if (-not $SkipVSCode) {
     Write-Step 'VS Code'
-    if (-not $SkipExtensions) {
+    if (-not $SkipExtensions -and -not $WithSync) {
         $code = Get-Command code -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
         if (-not $code) {
             $c = Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\bin\code.cmd'
             if (Test-Path $c) { $code = $c }
         }
         if (-not $code) {
-            Write-Warning 'VS Code not found: install it, then run this script again for the theme and extensions.'
+            Write-Warning 'VS Code not found: install it, then run this script again for the extensions.'
         } else {
-            $vsix = Get-ChildItem (Join-Path $kit 'vscode') -Filter *.vsix | Select-Object -First 1
-            & $code --install-extension $vsix.FullName --force 2>$null | Out-Null
-            if ($LASTEXITCODE) { Write-Warning "Could not install the Wa theme ($($vsix.Name))." }
-            else { Write-Ok 'Wa theme (Dark + Light)' }
-
-            if (-not $WithSync) {
-                $installed = @(& $code --list-extensions 2>$null)
-                $wanted    = Get-Content (Join-Path $kit 'vscode\extensions.txt') |
-                             ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
-                foreach ($e in $wanted) {
-                    if ($installed -contains $e) { Write-Note "$e (already installed)"; continue }
-                    & $code --install-extension $e 2>$null | Out-Null
-                    if ($LASTEXITCODE) { Write-Warning "Failed: $e" } else { Write-Ok $e }
-                }
+            $installed = @(& $code --list-extensions 2>$null)
+            $wanted    = Get-Content (Join-Path $kit 'vscode\extensions.txt') |
+                         ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
+            foreach ($e in $wanted) {
+                if ($installed -contains $e) { Write-Note "$e (already installed)"; continue }
+                & $code --install-extension $e 2>$null | Out-Null
+                if ($LASTEXITCODE) { Write-Warning "Failed: $e" } else { Write-Ok $e }
             }
         }
     }
@@ -121,6 +114,7 @@ if (-not $SkipVSCode) {
         Backup-File $settings
         Copy-Item -LiteralPath (Join-Path $kit 'vscode\settings.json') -Destination $settings -Force
         Write-Ok "settings copied: $settings"
+        Write-Note 'they select the Wa Dark / Wa Light theme: install it from the theme-wa-vscode repository'
     }
 }
 
@@ -138,7 +132,7 @@ if (-not $SkipTerminal) {
         Write-Warning ('Windows Terminal settings not found. Open Windows Terminal once, close it, ' +
                        'then run:  pwsh -ExecutionPolicy Bypass -File .\install.ps1 -SkipFonts -SkipVSCode -SkipProfile')
     } else {
-        $wa  = Get-Content -Raw (Join-Path $kit 'terminal\wa.json') | ConvertFrom-Json
+        $wa  = Get-Content -Raw (Join-Path $kit 'windows-terminal\wa.json') | ConvertFrom-Json
         $cfg = Get-Content -Raw -LiteralPath $TerminalSettings | ConvertFrom-Json
         Backup-File $TerminalSettings
 

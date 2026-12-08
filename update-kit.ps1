@@ -4,26 +4,23 @@
     Updates the kit with this PC's current configuration.
 
 .DESCRIPTION
-    1. Rebuilds the Wa VS Code theme if its sources (theme-source\) changed,
-       reinstalls it in VS Code and puts the .vsix in vscode\.
-    2. Copies this PC's current configuration into the kit:
+    1. Copies this PC's current configuration into the kit:
        VS Code settings and extensions, Windows Terminal (color scheme, window theme,
        PowerShell profile settings), the PowerShell profile and its modules.
-    3. Shows what changed. Committing and pushing is left to you.
+    2. Shows what changed. Committing and pushing is left to you.
+
+    The Wa VS Code theme has its own repository (theme-wa-vscode) and is not handled here.
 
     Run it from PowerShell 7, in the kit folder:
         pwsh -File .\update-kit.ps1
-
-.PARAMETER ForceTheme   Rebuild the VS Code theme even if its sources did not change.
-.PARAMETER SkipTheme    Do not rebuild the VS Code theme.
 #>
 [CmdletBinding()]
-param([switch]$ForceTheme, [switch]$SkipTheme)
+param()
 
 $ErrorActionPreference = 'Stop'
 $kit = $PSScriptRoot
 
-# VS Code extensions left out of the kit (the Wa theme ships as a .vsix)
+# VS Code extensions left out of the kit (local.* = the Wa theme, installed from theme-wa-vscode)
 $ignoredExtensions = @('local.*', 'enkia.tokyo-night')
 
 function Write-Step([string]$Text) { Write-Host "`n▸ $Text" -ForegroundColor Magenta }
@@ -38,27 +35,6 @@ if (-not $code) {
 }
 
 Write-Host '🌸 Updating the Wa kit' -ForegroundColor Magenta
-
-# ───────────────────────────── VS Code theme ─────────────────────────────
-if (-not $SkipTheme) {
-    Write-Step 'VS Code theme'
-    $sourcesChanged = $true
-    if ($git -and -not $ForceTheme) {
-        $sourcesChanged = [bool](git -C $kit status --porcelain -- theme-source)
-    }
-    if ($sourcesChanged -or $ForceTheme) {
-        $null = & (Join-Path $kit 'theme-source\build.ps1') -OutDir (Join-Path $kit 'vscode') -NoInstall
-        $vsix = Get-ChildItem (Join-Path $kit 'vscode') -Filter *.vsix | Select-Object -First 1
-        Write-Ok "theme rebuilt: vscode\$($vsix.Name)"
-        if ($code) {
-            & $code --install-extension $vsix.FullName --force 2>$null | Out-Null
-            if ($LASTEXITCODE) { Write-Warning 'Could not reinstall the theme in VS Code.' }
-            else { Write-Ok 'reinstalled in VS Code (reload the window to see it)' }
-        }
-    } else {
-        Write-Note 'sources unchanged, nothing to rebuild (use -ForceTheme to rebuild anyway)'
-    }
-}
 
 # ───────────────────────── VS Code settings and extensions ─────────────────────────
 Write-Step 'VS Code: settings and extensions'
@@ -83,7 +59,7 @@ $terminalSettings = @(
     "$env:LOCALAPPDATA\Microsoft\Windows Terminal\settings.json"
 ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $terminalSettings) {
-    Write-Warning 'Windows Terminal settings not found: terminal\wa.json not updated.'
+    Write-Warning 'Windows Terminal settings not found: windows-terminal\wa.json not updated.'
 } else {
     $wt = Get-Content -Raw -LiteralPath $terminalSettings | ConvertFrom-Json
     $list = if ($wt.profiles -is [array]) { $wt.profiles } else { $wt.profiles.list }
@@ -91,7 +67,7 @@ if (-not $terminalSettings) {
     $scheme = $wt.schemes | Where-Object { $_.name -eq $pwsh.colorScheme } | Select-Object -First 1
     $theme  = $wt.themes  | Where-Object { $_.name -eq $wt.theme } | Select-Object -First 1
     if (-not $pwsh -or -not $scheme -or -not $theme) {
-        Write-Warning 'PowerShell 7 profile, color scheme or window theme not found: terminal\wa.json not updated.'
+        Write-Warning 'PowerShell 7 profile, color scheme or window theme not found: windows-terminal\wa.json not updated.'
     } else {
         # Profile settings kept in the kit (guid, name, source and hidden are specific to each PC)
         $profileSettings = [ordered]@{}
@@ -99,7 +75,7 @@ if (-not $terminalSettings) {
             if ($p.Name -notin 'guid', 'name', 'source', 'hidden') { $profileSettings[$p.Name] = $p.Value }
         }
         [ordered]@{ scheme = $scheme; theme = $theme; profile = $profileSettings } | ConvertTo-Json -Depth 10 |
-            Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $kit 'terminal\wa.json')
+            Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $kit 'windows-terminal\wa.json')
         Write-Ok "color scheme '$($scheme.name)', window theme '$($theme.name)', PowerShell profile"
     }
 }
