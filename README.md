@@ -3,6 +3,8 @@
 A calm, minimal Windows terminal setup based on traditional Japanese colors:
 sumi-ink backgrounds, washi-paper text, cherry-blossom accents. One script sets it all up on a new PC.
 
+![Windows Terminal with the Wa color scheme: greeting, two-line prompt with Git status, colored ls and git output](images/terminal.png)
+
 The matching VS Code theme (*Wa Dark* / *Wa Light*) has its own repository:
 [theme-wa-vscode](https://github.com/QuentinGeerts/theme-wa-vscode).
 
@@ -125,6 +127,7 @@ theme-wa-terminal/
 ├── install.ps1              installer
 ├── update-kit.ps1           pulls this PC's configuration into the kit
 ├── fonts/                   IBM Plex Mono and JetBrains Mono, with their licenses
+├── images/                  README screenshots
 ├── windows-terminal/wa.json Windows Terminal color scheme, window theme and profile settings
 ├── powershell/              PowerShell profile
 │   └── Modules/             modules loaded by the profile (ClaudeCompletion)
