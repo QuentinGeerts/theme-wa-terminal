@@ -59,7 +59,7 @@ $terminalSettings = @(
     "$env:LOCALAPPDATA\Microsoft\Windows Terminal\settings.json"
 ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $terminalSettings) {
-    Write-Warning 'Windows Terminal settings not found: terminal\wa.json not updated.'
+    Write-Warning 'Windows Terminal settings not found: windows-terminal\wa.json not updated.'
 } else {
     $wt = Get-Content -Raw -LiteralPath $terminalSettings | ConvertFrom-Json
     $list = if ($wt.profiles -is [array]) { $wt.profiles } else { $wt.profiles.list }
@@ -67,7 +67,7 @@ if (-not $terminalSettings) {
     $scheme = $wt.schemes | Where-Object { $_.name -eq $pwsh.colorScheme } | Select-Object -First 1
     $theme  = $wt.themes  | Where-Object { $_.name -eq $wt.theme } | Select-Object -First 1
     if (-not $pwsh -or -not $scheme -or -not $theme) {
-        Write-Warning 'PowerShell 7 profile, color scheme or window theme not found: terminal\wa.json not updated.'
+        Write-Warning 'PowerShell 7 profile, color scheme or window theme not found: windows-terminal\wa.json not updated.'
     } else {
         # Profile settings kept in the kit (guid, name, source and hidden are specific to each PC)
         $profileSettings = [ordered]@{}
@@ -75,7 +75,7 @@ if (-not $terminalSettings) {
             if ($p.Name -notin 'guid', 'name', 'source', 'hidden') { $profileSettings[$p.Name] = $p.Value }
         }
         [ordered]@{ scheme = $scheme; theme = $theme; profile = $profileSettings } | ConvertTo-Json -Depth 10 |
-            Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $kit 'terminal\wa.json')
+            Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $kit 'windows-terminal\wa.json')
         Write-Ok "color scheme '$($scheme.name)', window theme '$($theme.name)', PowerShell profile"
     }
 }

@@ -132,7 +132,7 @@ if (-not $SkipTerminal) {
         Write-Warning ('Windows Terminal settings not found. Open Windows Terminal once, close it, ' +
                        'then run:  pwsh -ExecutionPolicy Bypass -File .\install.ps1 -SkipFonts -SkipVSCode -SkipProfile')
     } else {
-        $wa  = Get-Content -Raw (Join-Path $kit 'terminal\wa.json') | ConvertFrom-Json
+        $wa  = Get-Content -Raw (Join-Path $kit 'windows-terminal\wa.json') | ConvertFrom-Json
         $cfg = Get-Content -Raw -LiteralPath $TerminalSettings | ConvertFrom-Json
         Backup-File $TerminalSettings
 
